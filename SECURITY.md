@@ -18,7 +18,7 @@ This is a personal project maintained in my spare time, but I take security seri
 
 When using this action:
 
-1. Always use the default `${{ github.token }}` or a token with minimal required permissions
+1. Use the default `${{ github.token }}` if you only request individual reviewers. Requesting `team-reviewers` needs a bot token: store it as a secret and give it only the minimal required permissions
 2. Only grant the following required permissions:
    - `pull-requests: write` - To request reviewers and post comments on PRs
    - `actions: read` - To retrieve workflow run information and check if it was triggered by dependabot

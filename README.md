@@ -42,10 +42,12 @@ jobs:
       - name: Add reviewers on failure
         uses: dariacm/smart-dependabot-notifications@v1
         with:
-          github-token: ${{ github.token }}
+          github-token: ${{ secrets.BOT_ACCESS_TOKEN }}
           reviewers: 'daria,carlotta'
           team-reviewers: 'backend-team,data-team'
 ```
+
+`BOT_ACCESS_TOKEN` is a repository or organization secret holding a bot's access token. It is needed for `team-reviewers`, because the default `github.token` cannot request reviews from teams. If you only use `reviewers`, `${{ github.token }}` is enough.
 
 ### Advanced Example
 
@@ -68,7 +70,7 @@ jobs:
       - name: Add reviewers on failure
         uses: dariacm/smart-dependabot-notifications@v1
         with:
-          github-token: ${{ github.token }}
+          github-token: ${{ secrets.BOT_ACCESS_TOKEN }}
           reviewers: 'daria,carlotta'
           team-reviewers: 'backend-team,data-team'
           comment: '🚨 Dependabot PR failed checks. Please review!'
