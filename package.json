@@ -1,6 +1,6 @@
 {
   "name": "smart-dependabot-notifications",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Get notified only when dependabot PRs cannot be automerged",
   "homepage": "https://github.com/dariacm/smart-dependabot-notifications#readme",
   "bugs": {
