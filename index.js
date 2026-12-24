@@ -61,53 +61,66 @@ async function run() {
     const teamReviewers = teamReviewersInput.split(',').map(t => t.trim()).filter(t => t)
 
     if (reviewers.length === 0 && teamReviewers.length === 0) {
-      core.info('No reviewers or team reviewers specified. Skipping.')
+      core.setFailed('At least one of `reviewers` or `team-reviewers` must be provided')
       return
     }
 
-    const requestPayload = {
-      owner: context.repo.owner,
-      repo: context.repo.repo,
-      pull_number: pullNumber
+    const reviewRequests = [
+      ...reviewers.map(r => ({ label: `user ${r}`, payload: { reviewers: [r] } })),
+      ...teamReviewers.map(t => ({ label: `team ${t}`, payload: { team_reviewers: [t] } }))
+    ]
+
+    const errors = []
+    let reviewersAdded = 0
+
+    // GitHub rejects the whole request if any reviewer is invalid, so each one is requested separately
+    for (const { label, payload } of reviewRequests) {
+      try {
+        await octokit.rest.pulls.requestReviewers({
+          owner: context.repo.owner,
+          repo: context.repo.repo,
+          pull_number: pullNumber,
+          ...payload
+        })
+        reviewersAdded++
+        core.info(`Requested review from ${label}`)
+      } catch (error) {
+        errors.push(`Failed to request review from ${label}: ${error.message}`)
+      }
     }
 
-    if (teamReviewers.length > 0) {
-      requestPayload.team_reviewers = teamReviewers
-      core.info(`Requesting reviews from teams: ${teamReviewers.join(', ')}`)
-    }
+    try {
+      const comment = customComment || 'dependabot was not able to automerge this pull request. Humans, please help 🤖'
 
-    if (reviewers.length > 0) {
-      requestPayload.reviewers = reviewers
-      core.info(`Requesting reviews from users: ${reviewers.join(', ')}`)
-    }
-
-    await octokit.rest.pulls.requestReviewers(requestPayload)
-    core.info('Successfully requested reviewers')
-
-    const comment = customComment || 'dependabot was not able to automerge this pull request. Humans, please help 🤖'
-
-    const { data: comments } = await octokit.rest.issues.listComments({
-      owner: context.repo.owner,
-      repo: context.repo.repo,
-      issue_number: pullNumber
-    })
-
-    const commentExists = comments.some(c => c.body === comment)
-
-    if (!commentExists) {
-      await octokit.rest.issues.createComment({
+      const { data: comments } = await octokit.rest.issues.listComments({
         owner: context.repo.owner,
         repo: context.repo.repo,
-        issue_number: pullNumber,
-        body: comment
+        issue_number: pullNumber
       })
-      core.info('Successfully posted comment')
-    } else {
-      core.info('Comment already posted for this PR. Skipping.')
+
+      const commentExists = comments.some(c => c.body === comment)
+
+      if (!commentExists) {
+        await octokit.rest.issues.createComment({
+          owner: context.repo.owner,
+          repo: context.repo.repo,
+          issue_number: pullNumber,
+          body: comment
+        })
+        core.info('Successfully posted comment')
+      } else {
+        core.info('Comment already posted for this PR. Skipping.')
+      }
+    } catch (error) {
+      errors.push(`Failed to post comment: ${error.message}`)
     }
 
     core.setOutput('pull-request-number', pullNumber)
-    core.setOutput('reviewers-added', reviewers.length + teamReviewers.length)
+    core.setOutput('reviewers-added', reviewersAdded)
+
+    if (errors.length > 0) {
+      core.setFailed(errors.join('\n'))
+    }
   } catch (error) {
     core.setFailed(error.message)
   }

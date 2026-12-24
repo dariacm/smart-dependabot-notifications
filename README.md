@@ -131,7 +131,8 @@ permissions:
 ## Notes
 
 - The action only works with `workflow_run` events
-- At least one of `reviewers` or `team-reviewers` must be provided
+- At least one of `reviewers` or `team-reviewers` must be provided, otherwise the action fails
+- If a reviewer cannot be requested, the action still requests the others and posts the comment, then fails with the details
 - The action will skip if reviewers are already requested to avoid spam
 - Comments are deduplicated by exact body match
 - If no PR is associated with the workflow run, the action will exit gracefully
