@@ -82,7 +82,7 @@ jobs:
 
 If you have CODEOWNERS rules for files like `package.json`, `package-lock.json`, etc., GitHub will automatically assign those code owners as reviewers on every dependabot PR. This means:
 
-- Your specified reviewers won't be added (action skips if reviewers already exist)
+- Your specified reviewers won't be added (the action doesn't request more if reviewers already exist, but it still posts the comment)
 - CODEOWNERS get notified on ALL dependabot PRs, not just failures
 - You lose the benefit of selective notifications
 
@@ -112,7 +112,7 @@ If you have CODEOWNERS rules for files like `package.json`, `package-lock.json`,
 2. **Checks actor**: Verifies the workflow run was triggered by `dependabot[bot]`
 3. **Checks conclusion**: Only proceeds if the workflow run `conclusion` is `failure`
 4. **Finds associated PR**: Gets the pull request associated with the workflow run
-5. **Checks existing reviews**: Skips if reviewers are already requested
+5. **Checks existing reviews**: Skips the next step if reviewers are already requested
 6. **Adds reviewers**: Requests reviews from specified users and/or teams
 7. **Posts comment**: Adds a comment to notify reviewers (prevents duplicates)
 
@@ -133,7 +133,7 @@ permissions:
 - The action only works with `workflow_run` events
 - At least one of `reviewers` or `team-reviewers` must be provided, otherwise the action fails
 - If a reviewer cannot be requested, the action still requests the others and posts the comment, then fails with the details
-- The action will skip if reviewers are already requested to avoid spam
+- If reviewers are already requested, the action doesn't request more, but it still posts the comment
 - Comments are deduplicated by exact body match
 - If no PR is associated with the workflow run, the action will exit gracefully
 

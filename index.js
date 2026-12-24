@@ -52,11 +52,6 @@ async function run() {
       pull_number: pullNumber
     })
 
-    if (pr.requested_reviewers.length > 0 || pr.requested_teams.length > 0) {
-      core.info('Reviews already requested for this PR. Skipping.')
-      return
-    }
-
     const reviewers = reviewersInput.split(',').map(r => r.trim()).filter(r => r)
     const teamReviewers = teamReviewersInput.split(',').map(t => t.trim()).filter(t => t)
 
@@ -65,10 +60,16 @@ async function run() {
       return
     }
 
-    const reviewRequests = [
-      ...reviewers.map(r => ({ label: `user ${r}`, payload: { reviewers: [r] } })),
-      ...teamReviewers.map(t => ({ label: `team ${t}`, payload: { team_reviewers: [t] } }))
-    ]
+    const reviewRequests = []
+
+    if (pr.requested_reviewers.length > 0 || pr.requested_teams.length > 0) {
+      core.info('Reviews already requested for this PR. Not requesting more.')
+    } else {
+      reviewRequests.push(
+        ...reviewers.map(r => ({ label: `user ${r}`, payload: { reviewers: [r] } })),
+        ...teamReviewers.map(t => ({ label: `team ${t}`, payload: { team_reviewers: [t] } }))
+      )
+    }
 
     const errors = []
     let reviewersAdded = 0
@@ -92,10 +93,11 @@ async function run() {
     try {
       const comment = customComment || 'dependabot was not able to automerge this pull request. Humans, please help 🤖'
 
-      const { data: comments } = await octokit.rest.issues.listComments({
+      const comments = await octokit.paginate(octokit.rest.issues.listComments, {
         owner: context.repo.owner,
         repo: context.repo.repo,
-        issue_number: pullNumber
+        issue_number: pullNumber,
+        per_page: 100
       })
 
       const commentExists = comments.some(c => c.body === comment)
